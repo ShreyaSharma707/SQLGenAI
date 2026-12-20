@@ -1,0 +1,14 @@
+flask
+groq
+python-dotenv
+pydantic
+flask-limiter
+redis
+flask-caching
+Flask-Cors
+gunicorn
+pytest
+pytest-cov
+python-json-logger
+prometheus-client
+cryptography
