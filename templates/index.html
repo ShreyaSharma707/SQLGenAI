@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQLGenAI</title>
+    <style>
+        :root {
+            --bg-dark: #0d1117;
+            --bg-panel: #161b22;
+            --bg-input: #0d1117;
+            --border: #30363d;
+            --text-main: #e6edf3;
+            --text-muted: #8b949e;
+            --accent-green: #238636;
+            --accent-green-hover: #2ea043;
+            --sql-green: #7ee787;
+            --badge-simple: #238636;
+            --badge-medium: #d29922;
+            --badge-complex: #da3633;
+            --purple: #a371f7;
+            --warning-bg: #3d2e00;
+            --warning-border: #d29922;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--sql-green);
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .panel-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--text-main);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        select, textarea {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            color: var(--text-main);
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-green);
+        }
+
+        textarea {
+            min-height: 120px;
+        }
+
+        .btn-generate {
+            width: 100%;
+            background: var(--accent-green);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-generate:hover {
+            background: var(--accent-green-hover);
+        }
+
+        .btn-generate:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        .btn-generate.loading .spinner {
+            display: block;
+        }
+
+        .btn-generate.loading .btn-text {
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .output-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .complexity-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        .complexity-badge.simple {
+            background: var(--badge-simple);
+            color: white;
+        }
+
+        .complexity-badge.medium {
+            background: var(--badge-medium);
+            color: #000;
+        }
+
+        .complexity-badge.complex {
+            background: var(--badge-complex);
+            color: white;
+        }
+
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sql-block {
+            position: relative;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            overflow-x: auto;
+        }
+
+        .sql-code {
+            font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
+            font-size: 0.95rem;
+            color: var(--sql-green);
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .btn-copy {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-copy:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+        .btn-copy.copied {
+            color: var(--sql-green);
+            border-color: var(--sql-green);
+        }
+
+        .output-section {
+            margin-top: 16px;
+        }
+
+        .output-section h4 {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .explanation-list {
+            list-style: decimal;
+            padding-left: 20px;
+            color: var(--text-main);
+        }
+
+        .explanation-list li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        .tables-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .table-badge {
+            background: rgba(163, 113, 247, 0.2);
+            color: var(--purple);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .warning-card {
+            background: var(--warning-bg);
+            border: 1px solid var(--warning-border);
+            border-radius: 8px;
+            padding: 12px;
+            color: #f0c674;
+            font-size: 0.9rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state svg {
+            width: 60px;
+            height: 60px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .error-message {
+            background: rgba(218, 54, 51, 0.1);
+            border: 1px solid var(--badge-complex);
+            border-radius: 8px;
+            padding: 16px;
+            color: #f85149;
+        }
+
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>SQLGenAI</h1>
+            <p class="subtitle">Turn questions into SQL instantly</p>
+        </header>
+
+        <div class="main-content">
+            <div class="panel input-panel">
+                <h2 class="panel-title">Configure Query</h2>
+                
+                <div class="form-group">
+                    <label for="dialect">Database Dialect</label>
+                    <select id="dialect">
+                        <option value="postgresql">PostgreSQL</option>
+                        <option value="mysql">MySQL</option>
+                        <option value="sqlite">SQLite</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="question">What do you want to query?</label>
+                    <textarea id="question" placeholder="e.g., Show me all users who signed up in the last 30 days"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="schema">Schema (optional)</label>
+                    <textarea id="schema" placeholder="Paste your table schema here..."></textarea>
+                </div>
+
+                <button class="btn-generate" id="generateBtn" onclick="generateSQL()">
+                    <span class="btn-text">Generate SQL</span>
+                    <div class="spinner"></div>
+                </button>
+            </div>
+
+            <div class="panel output-panel">
+                <h2 class="panel-title">Generated SQL</h2>
+                <div id="outputContent">
+                    <div class="empty-state">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+                        </svg>
+                        <p>Enter a question and click Generate</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isGenerating = false;
+
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter' && !isGenerating) {
+                e.preventDefault();
+                generateSQL();
+            }
+        });
+
+        async function generateSQL() {
+            if (isGenerating) return;
+            
+            const dialect = document.getElementById('dialect').value;
+            const question = document.getElementById('question').value.trim();
+            const schema = document.getElementById('schema').value.trim();
+            const btn = document.getElementById('generateBtn');
+            const output = document.getElementById('outputContent');
+
+            if (!question) {
+                output.innerHTML = '<div class="error-message">Please enter a question</div>';
+                document.getElementById('question').focus();
+                return;
+            }
+
+            isGenerating = true;
+            btn.classList.add('loading');
+            btn.disabled = true;
+            output.innerHTML = '<div class="empty-state"><div class="spinner" style="display:block;margin:0 auto 16px"></div><p>Generating SQL...</p></div>';
+
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 60000);
+
+            try {
+                const response = await fetch('/api/v1/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question, schema, dialect }),
+                    signal: controller.signal
+                });
+
+                clearTimeout(timeout);
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(data.details || data.error || 'Failed to generate SQL');
+                }
+
+                let parsed;
+                if (typeof data.data === 'string') {
+                    parsed = parseAIResponse(data.data);
+                } else if (typeof data.data === 'object' && data.data !== null) {
+                    parsed = data.data;
+                } else {
+                    parsed = { sql: String(data.data), explanation: [], tables_used: [], complexity: 'unknown', warnings: [] };
+                }
+
+                renderOutput(parsed);
+            } catch (error) {
+                console.error('Generation error:', error);
+                if (error.name === 'AbortError') {
+                    output.innerHTML = '<div class="error-message">Request timed out (60s). Please try again.</div>';
+                } else {
+                    const msg = error.message || 'Unknown error';
+                    output.innerHTML = `<div class="error-message">${escapeHtml(msg)}</div>`;
+                }
+            } finally {
+                isGenerating = false;
+                btn.classList.remove('loading');
+                btn.disabled = false;
+            }
+        }
+
+        function parseAIResponse(text) {
+            if (!text) {
+                return { sql: '', explanation: [], tables_used: [], complexity: 'unknown', warnings: [] };
+            }
+            if (typeof text !== 'string') {
+                text = String(text);
+            }
+            const jsonMatch = text.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+                try {
+                    return JSON.parse(jsonMatch[0]);
+                } catch (e) {
+                    return { sql: text, explanation: [], tables_used: [], complexity: 'unknown', warnings: [] };
+                }
+            }
+            return { sql: text, explanation: [], tables_used: [], complexity: 'unknown', warnings: [] };
+        }
+
+        function renderOutput(data) {
+            const output = document.getElementById('outputContent');
+            const complexityClass = (data.complexity || 'simple').toLowerCase();
+            const complexityLabel = data.complexity || 'Simple';
+            const sqlCode = data.sql || '';
+            
+            let html = `
+                <div class="output-header">
+                    <span class="complexity-badge ${complexityClass}">${escapeHtml(complexityLabel)}</span>
+                </div>
+                <div class="sql-block">
+                    <button class="btn-copy" onclick="copySQL(this)">Copy</button>
+                    <pre class="sql-code">${escapeHtml(sqlCode)}</pre>
+                </div>
+            `;
+
+            if (data.explanation) {
+                const explanations = Array.isArray(data.explanation) ? data.explanation : [data.explanation];
+                if (explanations.length > 0 && explanations[0]) {
+                    html += `<div class="output-section"><h4>Explanation</h4><ol class="explanation-list">${explanations.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ol></div>`;
+                }
+            }
+
+            if (data.tables_used) {
+                const tables = Array.isArray(data.tables_used) ? data.tables_used : [data.tables_used];
+                if (tables.length > 0 && tables[0]) {
+                    html += `<div class="output-section"><h4>Tables Used</h4><div class="tables-list">${tables.map(t => `<span class="table-badge">${escapeHtml(t)}</span>`).join('')}</div></div>`;
+                }
+            }
+
+            if (data.warnings) {
+                const warnings = Array.isArray(data.warnings) ? data.warnings : [data.warnings];
+                if (warnings.length > 0 && warnings[0]) {
+                    html += `<div class="output-section"><h4>Warnings</h4>${warnings.map(w => `<div class="warning-card">${escapeHtml(w)}</div>`).join('')}</div>`;
+                }
+            }
+
+            output.innerHTML = html;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function copySQL(btn) {
+            const sql = btn.nextElementSibling.textContent;
+            navigator.clipboard.writeText(sql).then(() => {
+                btn.textContent = 'Copied!';
+                btn.classList.add('copied');
+                setTimeout(() => {
+                    btn.textContent = 'Copy';
+                    btn.classList.remove('copied');
+                }, 2000);
+            }).catch(() => {
+                btn.textContent = 'Failed';
+                setTimeout(() => btn.textContent = 'Copy', 2000);
+            });
+        }
+
+        document.getElementById('question').focus();
+    </script>
+</body>
+</html>
