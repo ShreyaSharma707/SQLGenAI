@@ -1,3 +1,4 @@
+# EXPERIMENTAL: not validated against a live Kubernetes cluster.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

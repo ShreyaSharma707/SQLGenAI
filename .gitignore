@@ -31,10 +31,14 @@ ENV/
 .vscode/
 *.swp
 *.swo
+.ruff_cache/
 
 # Environment
 .env
-.env.local
+.env.*
+!.env.example
+*.db
+!eval/sample.db
 
 # Logs
 logs/

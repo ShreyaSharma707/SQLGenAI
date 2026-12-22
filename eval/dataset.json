@@ -1,0 +1,182 @@
+[
+  {
+    "id": "easy-01",
+    "difficulty": "easy",
+    "question": "List every customer's name and email address.",
+    "sql": "SELECT name, email FROM customers ORDER BY id"
+  },
+  {
+    "id": "easy-02",
+    "difficulty": "easy",
+    "question": "Show the names and prices of all products that cost more than 300.",
+    "sql": "SELECT name, price FROM products WHERE price > 300 ORDER BY price DESC"
+  },
+  {
+    "id": "easy-03",
+    "difficulty": "easy",
+    "question": "How many customers are in the database?",
+    "sql": "SELECT COUNT(*) AS customer_count FROM customers"
+  },
+  {
+    "id": "easy-04",
+    "difficulty": "easy",
+    "question": "List the names of products in the Furniture category.",
+    "sql": "SELECT name FROM products WHERE category = 'Furniture' ORDER BY name"
+  },
+  {
+    "id": "easy-05",
+    "difficulty": "easy",
+    "question": "Show the IDs and dates of completed orders placed in March 2024.",
+    "sql": "SELECT id, order_date FROM orders WHERE status = 'completed' AND order_date >= '2024-03-01' AND order_date < '2024-04-01' ORDER BY id"
+  },
+  {
+    "id": "easy-06",
+    "difficulty": "easy",
+    "question": "List all orders belonging to Alice Johnson.",
+    "sql": "SELECT o.id, o.order_date, o.status FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Alice Johnson' ORDER BY o.id"
+  },
+  {
+    "id": "easy-07",
+    "difficulty": "easy",
+    "question": "For order 1, show each product name and the line total.",
+    "sql": "SELECT p.name, oi.quantity * oi.unit_price AS line_total FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = 1 ORDER BY p.name"
+  },
+  {
+    "id": "easy-08",
+    "difficulty": "easy",
+    "question": "How many orders have each status?",
+    "sql": "SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status ORDER BY status"
+  },
+  {
+    "id": "easy-09",
+    "difficulty": "easy",
+    "question": "Show the three most recently placed orders.",
+    "sql": "SELECT id, customer_id, order_date FROM orders ORDER BY order_date DESC LIMIT 3"
+  },
+  {
+    "id": "easy-10",
+    "difficulty": "easy",
+    "question": "List the names of customers who live in Seattle.",
+    "sql": "SELECT name FROM customers WHERE city = 'Seattle' ORDER BY name"
+  },
+  {
+    "id": "medium-01",
+    "difficulty": "medium",
+    "question": "For each customer, calculate spending on completed orders only.",
+    "sql": "SELECT c.name, SUM(oi.quantity * oi.unit_price) AS total_spent FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'completed' GROUP BY c.id, c.name ORDER BY c.id"
+  },
+  {
+    "id": "medium-02",
+    "difficulty": "medium",
+    "question": "Show each customer's name and number of completed orders, including customers with none.",
+    "sql": "SELECT c.name, COUNT(o.id) AS completed_orders FROM customers c LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'completed' GROUP BY c.id, c.name ORDER BY c.id"
+  },
+  {
+    "id": "medium-03",
+    "difficulty": "medium",
+    "question": "Calculate completed-order revenue for every product category.",
+    "sql": "SELECT p.category, SUM(oi.quantity * oi.unit_price) AS revenue FROM products p JOIN order_items oi ON oi.product_id = p.id JOIN orders o ON o.id = oi.order_id WHERE o.status = 'completed' GROUP BY p.category ORDER BY p.category"
+  },
+  {
+    "id": "medium-04",
+    "difficulty": "medium",
+    "question": "Which customers have placed at least two completed orders?",
+    "sql": "SELECT c.name, COUNT(o.id) AS completed_orders FROM customers c JOIN orders o ON o.customer_id = c.id WHERE o.status = 'completed' GROUP BY c.id, c.name HAVING COUNT(o.id) >= 2 ORDER BY c.id"
+  },
+  {
+    "id": "medium-05",
+    "difficulty": "medium",
+    "question": "Find products that have never appeared in any order item.",
+    "sql": "SELECT p.name FROM products p LEFT JOIN order_items oi ON oi.product_id = p.id WHERE oi.id IS NULL ORDER BY p.name"
+  },
+  {
+    "id": "medium-06",
+    "difficulty": "medium",
+    "question": "Which order has the greatest value, counting all of its items?",
+    "sql": "SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_total FROM orders o JOIN order_items oi ON oi.order_id = o.id GROUP BY o.id ORDER BY order_total DESC, o.id LIMIT 1"
+  },
+  {
+    "id": "medium-07",
+    "difficulty": "medium",
+    "question": "For each month in 2024, calculate revenue from completed orders.",
+    "sql": "SELECT substr(o.order_date, 1, 7) AS month, SUM(oi.quantity * oi.unit_price) AS revenue FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'completed' AND o.order_date >= '2024-01-01' AND o.order_date < '2025-01-01' GROUP BY substr(o.order_date, 1, 7) ORDER BY month"
+  },
+  {
+    "id": "medium-08",
+    "difficulty": "medium",
+    "question": "List customers who bought at least one Electronics product in a completed order.",
+    "sql": "SELECT DISTINCT c.name FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id WHERE o.status = 'completed' AND p.category = 'Electronics' ORDER BY c.name"
+  },
+  {
+    "id": "medium-09",
+    "difficulty": "medium",
+    "question": "Show each completed order's ID, customer name, and total amount.",
+    "sql": "SELECT o.id, c.name, SUM(oi.quantity * oi.unit_price) AS order_total FROM orders o JOIN customers c ON c.id = o.customer_id JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'completed' GROUP BY o.id, c.name ORDER BY o.id"
+  },
+  {
+    "id": "medium-10",
+    "difficulty": "medium",
+    "question": "For each product category, show the total number of units sold in completed orders.",
+    "sql": "SELECT p.category, SUM(oi.quantity) AS units_sold FROM products p JOIN order_items oi ON oi.product_id = p.id JOIN orders o ON o.id = oi.order_id WHERE o.status = 'completed' GROUP BY p.category ORDER BY p.category"
+  },
+  {
+    "id": "hard-01",
+    "difficulty": "hard",
+    "question": "Find customers whose completed-order spending is greater than the average completed-order spending per customer.",
+    "sql": "WITH customer_spend AS (SELECT c.id, c.name, SUM(oi.quantity * oi.unit_price) AS total_spent FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'completed' GROUP BY c.id, c.name) SELECT name, total_spent FROM customer_spend WHERE total_spent > (SELECT AVG(total_spent) FROM customer_spend) ORDER BY name"
+  },
+  {
+    "id": "hard-02",
+    "difficulty": "hard",
+    "question": "List products whose revenue from completed orders is above the average completed-order revenue per product, including only products with sales.",
+    "sql": "WITH product_revenue AS (SELECT p.id, p.name, SUM(oi.quantity * oi.unit_price) AS revenue FROM products p JOIN order_items oi ON oi.product_id = p.id JOIN orders o ON o.id = oi.order_id WHERE o.status = 'completed' GROUP BY p.id, p.name) SELECT name, revenue FROM product_revenue WHERE revenue > (SELECT AVG(revenue) FROM product_revenue) ORDER BY name"
+  },
+  {
+    "id": "hard-03",
+    "difficulty": "hard",
+    "question": "Find customers who have no completed orders.",
+    "sql": "SELECT c.name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status = 'completed') ORDER BY c.name"
+  },
+  {
+    "id": "hard-04",
+    "difficulty": "hard",
+    "question": "For each customer, return the date of their latest completed order, omitting customers without one.",
+    "sql": "SELECT c.name, (SELECT MAX(o.order_date) FROM orders o WHERE o.customer_id = c.id AND o.status = 'completed') AS latest_order_date FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status = 'completed') ORDER BY c.name"
+  },
+  {
+    "id": "hard-05",
+    "difficulty": "hard",
+    "question": "Find orders whose number of order-item rows is greater than the average number of item rows per order.",
+    "sql": "WITH item_counts AS (SELECT order_id, COUNT(*) AS item_count FROM order_items GROUP BY order_id) SELECT order_id, item_count FROM item_counts WHERE item_count > (SELECT AVG(item_count) FROM item_counts) ORDER BY order_id"
+  },
+  {
+    "id": "hard-06",
+    "difficulty": "hard",
+    "question": "Find products that were never purchased in a completed order.",
+    "sql": "SELECT p.name FROM products p WHERE NOT EXISTS (SELECT 1 FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE oi.product_id = p.id AND o.status = 'completed') ORDER BY p.name"
+  },
+  {
+    "id": "hard-07",
+    "difficulty": "hard",
+    "question": "For each month with completed-order revenue in 2024, show monthly revenue and its running total.",
+    "sql": "WITH monthly_revenue AS (SELECT substr(o.order_date, 1, 7) AS month, SUM(oi.quantity * oi.unit_price) AS revenue FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'completed' AND o.order_date >= '2024-01-01' AND o.order_date < '2025-01-01' GROUP BY substr(o.order_date, 1, 7)) SELECT month, revenue, SUM(revenue) OVER (ORDER BY month) AS running_revenue FROM monthly_revenue ORDER BY month"
+  },
+  {
+    "id": "hard-08",
+    "difficulty": "hard",
+    "question": "Show categories bought by more than one distinct customer in completed orders, with the customer count.",
+    "sql": "SELECT p.category, COUNT(DISTINCT o.customer_id) AS customer_count FROM products p JOIN order_items oi ON oi.product_id = p.id JOIN orders o ON o.id = oi.order_id WHERE o.status = 'completed' GROUP BY p.category HAVING COUNT(DISTINCT o.customer_id) > 1 ORDER BY p.category"
+  },
+  {
+    "id": "hard-09",
+    "difficulty": "hard",
+    "question": "Find customers who purchased at least one product from every product category in completed orders.",
+    "sql": "SELECT c.name FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id WHERE o.status = 'completed' GROUP BY c.id, c.name HAVING COUNT(DISTINCT p.category) = (SELECT COUNT(DISTINCT category) FROM products) ORDER BY c.name"
+  },
+  {
+    "id": "hard-10",
+    "difficulty": "hard",
+    "question": "Return the customer or customers with the second-highest completed-order spending total.",
+    "sql": "WITH customer_spend AS (SELECT c.id, c.name, SUM(oi.quantity * oi.unit_price) AS total_spent FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'completed' GROUP BY c.id, c.name) SELECT name, total_spent FROM customer_spend WHERE total_spent = (SELECT MAX(total_spent) FROM customer_spend WHERE total_spent < (SELECT MAX(total_spent) FROM customer_spend)) ORDER BY name"
+  }
+]

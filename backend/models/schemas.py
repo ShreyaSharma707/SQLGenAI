@@ -30,12 +30,34 @@ class GenerateRequest(BaseModel):
         return data
 
 
-class GenerateResponse(BaseModel):
+class GeneratedSQL(BaseModel):
     sql: str
     explanation: List[str]
     tables_used: List[str]
     complexity: str
     warnings: List[str]
+
+
+class ValidationResult(BaseModel):
+    valid: bool
+    errors: List[str]
+
+
+class ExecutionResult(BaseModel):
+    success: bool
+    columns: Optional[List[str]] = None
+    rows: Optional[List[List[object]]] = None
+    row_limit: Optional[int] = None
+    truncated: Optional[bool] = None
+    error: Optional[str] = None
+
+
+class GenerateResponse(BaseModel):
+    success: bool
+    data: GeneratedSQL
+    validation: ValidationResult
+    cached: bool
+    execution: Optional[ExecutionResult] = None
 
 
 class ErrorResponse(BaseModel):

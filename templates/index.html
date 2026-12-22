@@ -92,7 +92,7 @@
             margin-bottom: 8px;
         }
 
-        select, textarea {
+        select, textarea, input[type="password"] {
             width: 100%;
             background: var(--bg-input);
             border: 1px solid var(--border);
@@ -104,13 +104,25 @@
             resize: vertical;
         }
 
-        select:focus, textarea:focus {
+        select:focus, textarea:focus, input[type="password"]:focus {
             outline: none;
             border-color: var(--accent-green);
         }
 
         textarea {
             min-height: 120px;
+        }
+
+        .result-preview {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        .result-preview th, .result-preview td {
+            border: 1px solid var(--border);
+            padding: 8px;
+            text-align: left;
         }
 
         .btn-generate {
@@ -343,6 +355,10 @@
                     <textarea id="schema" placeholder="Paste your table schema here..."></textarea>
                 </div>
 
+                <div class="form-group">
+                    <label><input id="execute" type="checkbox"> Preview results using the sample SQLite database</label>
+                </div>
+
                 <button class="btn-generate" id="generateBtn" onclick="generateSQL()">
                     <span class="btn-text">Generate SQL</span>
                     <div class="spinner"></div>
@@ -395,16 +411,20 @@
 
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 60000);
+            const headers = { 'Content-Type': 'application/json' };
 
             try {
                 const response = await fetch('/api/v1/generate', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ question, schema, dialect }),
+                    headers,
+                    body: JSON.stringify({
+                        question,
+                        schema,
+                        dialect,
+                        execute: document.getElementById('execute').checked
+                    }),
                     signal: controller.signal
                 });
-
-                clearTimeout(timeout);
 
                 const data = await response.json();
 
@@ -421,7 +441,7 @@
                     parsed = { sql: String(data.data), explanation: [], tables_used: [], complexity: 'unknown', warnings: [] };
                 }
 
-                renderOutput(parsed);
+                renderOutput(parsed, data.validation, data.execution);
             } catch (error) {
                 console.error('Generation error:', error);
                 if (error.name === 'AbortError') {
@@ -431,6 +451,7 @@
                     output.innerHTML = `<div class="error-message">${escapeHtml(msg)}</div>`;
                 }
             } finally {
+                clearTimeout(timeout);
                 isGenerating = false;
                 btn.classList.remove('loading');
                 btn.disabled = false;
@@ -455,11 +476,15 @@
             return { sql: text, explanation: [], tables_used: [], complexity: 'unknown', warnings: [] };
         }
 
-        function renderOutput(data) {
+        function renderOutput(data, validation, execution) {
             const output = document.getElementById('outputContent');
-            const complexityClass = (data.complexity || 'simple').toLowerCase();
-            const complexityLabel = data.complexity || 'Simple';
-            const sqlCode = data.sql || '';
+            const rawComplexity = typeof data.complexity === 'string' ? data.complexity : 'unknown';
+            const complexityLabel = rawComplexity || 'Simple';
+            const allowedComplexities = ['simple', 'medium', 'complex', 'unknown'];
+            const complexityClass = allowedComplexities.includes(complexityLabel.toLowerCase())
+                ? complexityLabel.toLowerCase()
+                : 'unknown';
+            const sqlCode = typeof data.sql === 'string' ? data.sql : '';
             
             let html = `
                 <div class="output-header">
@@ -470,6 +495,14 @@
                     <pre class="sql-code">${escapeHtml(sqlCode)}</pre>
                 </div>
             `;
+
+            if (validation) {
+                const errors = Array.isArray(validation.errors) ? validation.errors : [];
+                const validationLabel = validation.valid ? 'SQL validation passed' : 'SQL validation failed';
+                html += `<div class="output-section"><h4>${escapeHtml(validationLabel)}</h4>${
+                    errors.map(error => `<div class="warning-card">${escapeHtml(error)}</div>`).join('')
+                }</div>`;
+            }
 
             if (data.explanation) {
                 const explanations = Array.isArray(data.explanation) ? data.explanation : [data.explanation];
@@ -489,6 +522,26 @@
                 const warnings = Array.isArray(data.warnings) ? data.warnings : [data.warnings];
                 if (warnings.length > 0 && warnings[0]) {
                     html += `<div class="output-section"><h4>Warnings</h4>${warnings.map(w => `<div class="warning-card">${escapeHtml(w)}</div>`).join('')}</div>`;
+                }
+            }
+
+            if (execution) {
+                if (!execution.success) {
+                    html += `<div class="output-section"><h4>Execution failed</h4><div class="warning-card">${
+                        escapeHtml(execution.error || 'The query could not be executed.')
+                    }</div></div>`;
+                } else {
+                    const columns = Array.isArray(execution.columns) ? execution.columns : [];
+                    const rows = Array.isArray(execution.rows) ? execution.rows : [];
+                    html += '<div class="output-section"><h4>Result preview</h4><table class="result-preview"><thead><tr>' +
+                        columns.map(column => `<th>${escapeHtml(column)}</th>`).join('') +
+                        '</tr></thead><tbody>' +
+                        rows.map(row => `<tr>${row.map(value =>
+                            `<td>${escapeHtml(value === null ? 'NULL' : String(value))}</td>`
+                        ).join('')}</tr>`).join('') +
+                        '</tbody></table>' +
+                        (execution.truncated ? `<p>Preview limited to ${escapeHtml(execution.row_limit)} rows.</p>` : '') +
+                        '</div>';
                 }
             }
 

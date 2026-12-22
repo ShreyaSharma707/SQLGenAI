@@ -1,3 +1,4 @@
+from decimal import Decimal
 import os
 import logging
 import json
@@ -24,34 +25,26 @@ def create_app():
     
     app.config["JSON_SORT_KEYS"] = False
     app.config["JSONIFY_PRETTYPRINT_REGULAR"] = True
-    app.config["REQUIRE_AUTH"] = os.getenv("REQUIRE_AUTH", "true").lower() == "true"
+    auth_setting = os.getenv("REQUIRE_AUTH", "false").strip().lower()
+    if auth_setting not in {"true", "false"}:
+        raise ValueError("REQUIRE_AUTH must be either true or false")
+    app.config["REQUIRE_AUTH"] = auth_setting == "true"
     app.config["API_KEY"] = os.getenv("API_KEY", "")
-    app.config["DEFAULT_RATE_LIMIT"] = int(os.getenv("DEFAULT_RATE_LIMIT", "100"))
     
     CORS(app, resources={r"/api/*": {"origins": "*"}})
     
     setup_logging(app)
     
-    from decimal import Decimal
     app.json = custom_json_provider(app)(app)
     
-    try:
-        from backend.middleware.rate_limit import init_limiter
-        init_limiter(app)
-    except Exception as e:
-        app.logger.warning(f"Rate limiter not initialized: {e}")
-    
-    try:
-        from backend.services.cache import init_cache
-        init_cache(app)
-    except Exception as e:
-        app.logger.warning(f"Cache not initialized: {e}")
+    from backend.middleware.rate_limit import init_limiter
+    init_limiter(app)
+
+    from backend.services.cache import init_cache
+    init_cache(app)
     
     from backend.middleware.auth import auth
-    try:
-        auth.init_app(app)
-    except Exception as e:
-        app.logger.warning(f"Auth not initialized: {e}")
+    auth.init_app(app)
     
     from backend.routes.generate import generate_bp
     app.register_blueprint(generate_bp, url_prefix="/api/v1")
@@ -62,8 +55,8 @@ def create_app():
             "status": "healthy",
             "version": "1.0.0",
             "services": {
-                "cache": "ok",
-                "ai": "ok"
+                "cache": "configured" if app.config.get("CACHE_TYPE") else "unavailable",
+                "ai": "configured" if os.getenv("GROQ_API_KEY") else "unconfigured",
             }
         })
 
@@ -87,8 +80,6 @@ def create_app():
 
 
 def setup_logging(app):
-    from decimal import Decimal
-    
     os.makedirs("logs", exist_ok=True)
     
     log_level = logging.INFO

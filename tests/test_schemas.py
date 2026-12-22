@@ -31,3 +31,28 @@ def test_generate_request_invalid_dialect():
 def test_generate_request_dialect_normalization():
     req = GenerateRequest(question="test", dialect="MYSQL")
     assert req.dialect == "mysql"
+
+
+def test_generate_response_supports_validation_and_execution():
+    response = GenerateResponse.model_validate({
+        "success": True,
+        "data": {
+            "sql": "SELECT 1",
+            "explanation": [],
+            "tables_used": [],
+            "complexity": "simple",
+            "warnings": [],
+        },
+        "validation": {"valid": True, "errors": []},
+        "execution": {
+            "success": True,
+            "columns": ["1"],
+            "rows": [[1]],
+            "row_limit": 100,
+            "truncated": False,
+        },
+        "cached": False,
+    })
+
+    assert response.validation.valid is True
+    assert response.execution.rows == [[1]]

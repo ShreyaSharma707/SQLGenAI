@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   app:
     build: .
@@ -7,15 +5,18 @@ services:
       - "5000:5000"
     environment:
       - GROQ_API_KEY=${GROQ_API_KEY}
+      - GROQ_MODEL=${GROQ_MODEL:-llama-3.1-8b-instant}
       - REDIS_URL=redis://redis:6379
       - REQUIRE_AUTH=false
-      - FLASK_ENV=production
     depends_on:
       - redis
     volumes:
-      - ./logs:/app/logs
+      - logs:/app/logs
 
   redis:
     image: redis:7-alpine
     ports:
       - "6379:6379"
+
+volumes:
+  logs:

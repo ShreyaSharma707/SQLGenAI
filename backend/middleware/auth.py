@@ -1,6 +1,5 @@
-import os
+import hashlib
 import hmac
-import time
 from functools import wraps
 from flask import request, jsonify, current_app
 
@@ -9,26 +8,18 @@ class APIKeyAuth:
     def __init__(self):
         self.keys = {}
 
-    def add_key(self, key: str, name: str, rate_limit: int = 100):
-        self.keys[key] = {"name": name, "rate_limit": rate_limit, "created_at": time.time()}
-
     def init_app(self, app):
-        self.keys = {
-            app.config.get("API_KEY", ""): {
-                "name": "default",
-                "rate_limit": app.config.get("DEFAULT_RATE_LIMIT", 100),
-                "created_at": time.time()
-            }
-        }
+        self.keys = {app.config.get("API_KEY", ""): {}}
 
     def verify(self, api_key: str) -> bool:
         if not api_key:
             return False
-        return api_key in self.keys
-
-    def get_rate_limit(self, api_key: str) -> int:
-        return self.keys.get(api_key, {}).get("rate_limit", 100)
-
+        candidate = hashlib.sha256(api_key.encode("utf-8")).digest()
+        matched = False
+        for configured_key in self.keys:
+            configured = hashlib.sha256(configured_key.encode("utf-8")).digest()
+            matched = hmac.compare_digest(candidate, configured) | matched
+        return matched
 
 auth = APIKeyAuth()
 
@@ -36,7 +27,7 @@ auth = APIKeyAuth()
 def require_auth(f):
     @wraps(f)
     def decorated(*args, **kwargs):
-        api_key = request.headers.get("X-API-Key") or request.args.get("api_key")
+        api_key = request.headers.get("X-API-Key")
         
         if not api_key and current_app.config.get("REQUIRE_AUTH", True):
             return jsonify({"error": "API key required", "code": "AUTH_REQUIRED"}), 401
