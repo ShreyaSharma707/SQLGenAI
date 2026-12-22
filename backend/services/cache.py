@@ -15,7 +15,7 @@ def generate_cache_key(question: str, schema: str, dialect: str) -> str:
 
 def init_cache(app):
     redis_url = os.getenv("REDIS_URL", "simple://localhost")
-    app.config["CACHE_TYPE"] = "redis" if redis_url.startswith("redis") else "simple"
+    app.config["CACHE_TYPE"] = "RedisCache" if redis_url.startswith("redis") else "SimpleCache"
     app.config["CACHE_REDIS_URL"] = redis_url
     app.config["CACHE_DEFAULT_TIMEOUT"] = 3600
     cache.init_app(app)

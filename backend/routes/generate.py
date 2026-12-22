@@ -4,6 +4,7 @@ import logging
 from flask import Blueprint, request, jsonify
 from backend.services.ai_service import AIService, AIServiceError
 from backend.services.cache import generate_cache_key, get_cached_result, set_cached_result
+from backend.models.schemas import GenerateRequest
 from backend.middleware.rate_limit import rate_limit
 from backend.utils.logger import logger
 
@@ -49,15 +50,14 @@ def generate():
                 "details": f"Expected string, got {type(prompt_input).__name__}"
             }), 400
 
-        prompt_input = prompt_input.strip()
-        table_schema = raw_data.get("schema", raw_data.get("table_schema", ""))
-        dialect = raw_data.get("dialect", "postgresql")
-
-        if not isinstance(dialect, str):
-            dialect = "postgresql"
-        dialect = dialect.lower()
-        if dialect not in ("mysql", "postgresql", "sqlite"):
-            dialect = "postgresql"
+        request_data = GenerateRequest.model_validate({
+            "question": prompt_input,
+            "schema": raw_data.get("schema", raw_data.get("table_schema", "")),
+            "dialect": raw_data.get("dialect", "postgresql"),
+        })
+        prompt_input = request_data.question
+        table_schema = request_data.table_schema or ""
+        dialect = request_data.dialect
 
     except Exception as e:
         logger.error(f"Input parsing error: {e}")
@@ -76,6 +76,7 @@ def generate():
             return jsonify({
                 "success": True,
                 "data": json.loads(cached),
+                "result": cached,
                 "cached": True
             })
 
@@ -137,6 +138,7 @@ Question: {prompt_input}"""
         return jsonify({
             "success": True,
             "data": parsed_result,
+            "result": json.dumps(parsed_result),
             "cached": False
         })
 
